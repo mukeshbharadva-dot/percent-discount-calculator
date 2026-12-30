@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Consistent Material 3 section container card with responsive padding.
 class SectionCard extends StatelessWidget {
