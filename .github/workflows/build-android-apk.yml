@@ -1,0 +1,86 @@
+name: Build Android Release APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter version & doctor
+        run: |
+          VER=$(flutter --version | head -n 1)
+          echo "::notice title=Flutter Version::$VER"
+          flutter doctor -v
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        run: |
+          set +e
+          OUT=$(flutter analyze 2>&1)
+          CODE=$?
+          echo "$OUT"
+          if [ $CODE -ne 0 ]; then
+            echo "$OUT" | head -n 30 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=flutter analyze::$line"
+            done
+            exit $CODE
+          fi
+          echo "::notice title=flutter analyze::No issues found!"
+
+      - name: Run unit tests
+        run: |
+          set +e
+          OUT=$(flutter test 2>&1)
+          CODE=$?
+          echo "$OUT"
+          if [ $CODE -ne 0 ]; then
+            echo "$OUT" | tail -n 30 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=flutter test::$line"
+            done
+            exit $CODE
+          fi
+          SUMMARY=$(echo "$OUT" | tail -n 3 | tr '\n' ' ')
+          echo "::notice title=flutter test::$SUMMARY"
+
+      - name: Build Android release APK
+        run: |
+          set +e
+          OUT=$(flutter build apk --release 2>&1)
+          CODE=$?
+          echo "$OUT"
+          if [ $CODE -ne 0 ]; then
+            echo "$OUT" | tail -n 40 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=flutter build apk::$line"
+            done
+            exit $CODE
+          fi
+          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          BYTES=$(stat -c%s "$APK_PATH")
+          HUMAN=$(ls -lh "$APK_PATH" | awk '{print $5}')
+          echo "::notice title=Release APK Built::$APK_PATH ($HUMAN / $BYTES bytes)"
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: percent-discount-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
