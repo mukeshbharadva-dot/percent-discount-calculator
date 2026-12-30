@@ -181,7 +181,7 @@ class _PercentageScreenState extends State<PercentageScreen> {
           ? () => _saveEntry(
               type: CalculationType.whatPercent,
               inputsSummary:
-                  '${CurrencyFormatter.formatCompactNumber(x)} out of ${CurrencyFormatter.formatCompactNumber(y)}',
+                  '${CurrencyFormatter.formatCompactNumber(x!)} out of ${CurrencyFormatter.formatCompactNumber(y!)}',
               resultText: formattedPct,
             )
           : null,
@@ -281,7 +281,7 @@ class _PercentageScreenState extends State<PercentageScreen> {
           ? () => _saveEntry(
               type: CalculationType.percentChange,
               inputsSummary:
-                  'From ${CurrencyFormatter.formatCompactNumber(initial)} to ${CurrencyFormatter.formatCompactNumber(updated)}',
+                  'From ${CurrencyFormatter.formatCompactNumber(initial!)} to ${CurrencyFormatter.formatCompactNumber(updated!)}',
               resultText: formattedPct!,
               secondaryText: '$directionLabel • Diff $formattedDiff',
             )
